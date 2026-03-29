@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>无畏契约 文字网页版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: #111;
+            color: #fff;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('https://p.qqan.com/pic/2021/0604/20210604113418_62518.jpg');
+            background-size: cover;
+            background-attachment: fixed;
+        }
+        .container {
+            background: rgba(20,20,40,0.85);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px #000;
+        }
+        h1 {
+            text-align: center;
+            color: #fa4454;
+            margin-bottom: 20px;
+        }
+        .panel {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(30,30,60,0.6);
+        }
+        button {
+            padding: 8px 16px;
+            margin: 5px;
+            background: #fa4454;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #ff6670;
+        }
+        .log {
+            background: #000;
+            padding: 15px;
+            border-radius: 6px;
+            height: 200px;
+            overflow-y: auto;
+            margin: 15px 0;
+            color: #ccc;
+            line-height: 1.5;
+        }
+        .status {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+        }
+        .hp {
+            color: #4ade80;
+        }
+        .money {
+            color: #fbbf24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>无畏契约 网页文字版</h1>
+
+        <div class="status">
+            <div>你的生命：<span class="hp" id="playerHp">100</span></div>
+            <div>敌方生命：<span class="hp" id="enemyHp">100</span></div>
+            <div>金钱：<span class="money" id="money">800</span></div>
+        </div>
+
+        <div class="panel" id="agentSelect">
+            <h3>选择特工</h3>
+            <button onclick="selectAgent(1)">捷风 - 瞬步</button>
+            <button onclick="selectAgent(2)">炼狱 - 燃烧榴弹</button>
+            <button onclick="selectAgent(3)">贤者 - 治愈</button>
+            <button onclick="selectAgent(4)">幻影 - 烟雾弹</button>
+        </div>
+
+        <div class="panel" id="shop" style="display:none;">
+            <h3>武器商店</h3>
+            <button onclick="buyWeapon(1)">标配手枪 0¥</button>
+            <button onclick="buyWeapon(2)">鬼魅 300¥</button>
+            <button onclick="buyWeapon(3)">狂徒 800¥</button>
+            <button onclick="buyWeapon(4)">冥驹 1500¥</button>
+        </div>
+
+        <div class="panel" id="battle" style="display:none;">
+            <h3>战斗</h3>
+            <button onclick="playerAttack()">普通攻击</button>
+            <button onclick="playerSkill()">使用技能</button>
+        </div>
+
+        <div class="log" id="log"></div>
+    </div>
+
+    <script>
+        const agents = [
+            {},
+            {name:"捷风",skill:"瞬步",evade:true},
+            {name:"炼狱",skill:"燃烧榴弹",damage:30},
+            {name:"贤者",skill:"治愈",heal:25},
+            {name:"幻影",skill:"烟雾弹",evade:true}
+        ];
+        const weapons = [
+            {},
+            {name:"标配手枪", damage:25, cost:0},
+            {name:"鬼魅", damage:35, cost:300},
+            {name:"狂徒", damage:65, cost:800},
+            {name:"冥驹", damage:150, cost:1500}
+        ];
+
+        let game = {
+            playerHp: 100,
+            enemyHp: 100,
+            money: 800,
+            agent: null,
+            weapon: null
+        };
+
+        function log(text) {
+            const el = document.getElementById('log');
+            el.innerHTML += text + '<br>';
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function updateStatus() {
+            document.getElementById('playerHp').innerText = game.playerHp;
+            document.getElementById('enemyHp').innerText = game.enemyHp;
+            document.getElementById('money').innerText = game.money;
+        }
+
+        function selectAgent(id) {
+            game.agent = agents[id];
+            log(`你选择了特工：${game.agent.name}`);
+            document.getElementById('agentSelect').style.display = 'none';
+            document.getElementById('shop').style.display = 'block';
+        }
+
+        function buyWeapon(id) {
+            const w = weapons[id];
+            if (game.money < w.cost) {
+                log('金钱不足！');
+                return;
+            }
+            game.weapon = w;
+            game.money -= w.cost;
+            log(`购买了武器：${w.name}`);
+            updateStatus();
+            document.getElementById('shop').style.display = 'none';
+            document.getElementById('battle').style.display = 'block';
+        }
+
+        function playerAttack() {
+            const dmg = game.weapon.damage;
+            game.enemyHp -= dmg;
+            log(`你用${game.weapon.name}造成了${dmg}点伤害`);
+            updateStatus();
+            if (checkWin()) return;
+            setTimeout(enemyTurn, 800);
+        }
+
+        function playerSkill() {
+            const a = game.agent;
+            log(`你使用了技能：${a.skill}`);
+            if (a.damage) {
+                game.enemyHp -= a.damage;
+                log(`技能造成${a.damage}点伤害`);
+            }
+            if (a.heal) {
+                game.playerHp = Math.min(100, game.playerHp + a.heal);
+                log(`恢复了${a.heal}点生命`);
+            }
+            updateStatus();
+            if (checkWin()) return;
+            setTimeout(enemyTurn, 800);
+        }
+
+        function enemyTurn() {
+            const wid = Math.floor(Math.random()*4)+1;
+            const w = weapons[wid];
+            const dmg = w.damage;
+
+            if (game.agent.evade && Math.random() < 0.3) {
+                log(`敌方攻击，你用${game.agent.name}技能闪避了！`);
+                return;
+            }
+
+            game.playerHp -= dmg;
+            log(`敌方用${w.name}攻击，造成${dmg}点伤害`);
+            updateStatus();
+            checkWin();
+        }
+
+        function checkWin() {
+            if (game.enemyHp <= 0) {
+                log('🎉 你获胜了！');
+                game.money += 1000;
+                reset();
+                return true;
+            }
+            if (game.playerHp <= 0) {
+                log('💀 你被击败了！');
+                reset();
+                return true;
+            }
+            return false;
+        }
+
+        function reset() {
+            setTimeout(() => {
+                game.playerHp = 100;
+                game.enemyHp = 100;
+                updateStatus();
+                document.getElementById('battle').style.display = 'none';
+                document.getElementById('agentSelect').style.display = 'block';
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
